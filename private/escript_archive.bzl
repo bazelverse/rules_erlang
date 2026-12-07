@@ -105,7 +105,12 @@ UniqueEntries = lists:foldr(
                 Acc#{{Dest => Bin}}
         end
     end, #{{}}, Entries),
-ArchiveEntries = maps:to_list(UniqueEntries),
+%% zip stamps an entry with the current time unless it is given a file_info
+%% (a #file_info{{}} record), so every entry gets the same fixed time. Sorting
+%% keeps the entry order independent of the internal map order.
+Mtime = {{{{1980, 1, 1}}, {{0, 0, 0}}}},
+ArchiveEntries = [{{Dest, Bin, {{file_info, byte_size(Bin), regular, read_write, Mtime, Mtime, Mtime, 8#100644, 1, 0, 0, 0, 0, 0}}}}
+                  || {{Dest, Bin}} <- lists:sort(maps:to_list(UniqueEntries))],
 ok = escript:create("{output}",
                     [{headers}
                      {{archive, ArchiveEntries, []}}]),
@@ -131,6 +136,9 @@ halt().
         inputs = inputs,
         outputs = [output],
         command = script,
+        # zip converts the entry time from local time to UTC for its extended
+        # timestamp, so the time zone would otherwise leak into the archive.
+        env = {"TZ": "UTC"},
     )
 
     return [

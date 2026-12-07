@@ -1,0 +1,27 @@
+load("@rules_erlang//:erlang_app.bzl", "erlang_app")
+load("@rules_erlang//:escript.bzl", "escript_archive")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+erlang_app(
+    name = "erlang_app",
+    app_name = "escript_app",
+    app_version = "1.0.0",
+)
+
+escript_archive(
+    name = "archive",
+    app = ":erlang_app",
+    tags = ["manual"],
+)
+
+sh_test(
+    name = "test_deterministic_entries",
+    srcs = ["test_deterministic_entries.sh"],
+    args = ["$(location :archive)"],
+    data = [":archive"],
+    target_compatible_with = select({
+        "@platforms//os:osx": [],
+        "@platforms//os:linux": [],
+        "//conditions:default": ["@platforms//:incompatible"],
+    }),
+)
