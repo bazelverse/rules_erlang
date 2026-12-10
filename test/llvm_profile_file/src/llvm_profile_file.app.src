@@ -1,0 +1,7 @@
+{application, llvm_profile_file, [
+    {description, "Fixture for LLVM_PROFILE_FILE in ct and eunit tests"},
+    {vsn, "1.0.0"},
+    {registered, []},
+    {applications, [kernel, stdlib]},
+    {env, []}
+]}.

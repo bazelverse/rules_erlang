@@ -11,6 +11,7 @@ load(
 load(
     ":util.bzl",
     "erl_libs_contents",
+    "llvm_profile_file_build_id",
     "to_erlang_string_list",
 )
 load(
@@ -136,7 +137,7 @@ if [ -n "${{COVERAGE}}" ]; then
     COVER_PRE="[case cover:compile_beam_directory(D) of {{error, _}} -> halt(1); _ -> ok end || D <- {apps_ebin_dirs_term}], "
     COVER_POST="cover:export(\\"${{COVERAGE_OUTPUT_FILE}}\\"), "
 fi
-set -x
+{llvm_profile_file}set -x
 "{erlang_home}"/bin/erl +A1 -noinput -boot no_dot_erlang \\
     {pa_args} {extra_args} \\
     -eval "${{COVER_PRE}}case eunit:test({eunit_mods_term},{eunit_opts_term}) of ok -> ok; error -> halt(2) end, ${{COVER_POST}}halt()."
@@ -148,6 +149,7 @@ if [ -n "${{COVERAGE}}" ]; then
         > ${{TEST_UNDECLARED_OUTPUTS_DIR}}/coverdata_to_lcov.log
 fi
 """.format(
+            llvm_profile_file = llvm_profile_file_build_id(ctx),
             maybe_install_erlang = maybe_install_erlang(ctx, short_path = True),
             erlang_home = erlang_home,
             apps_ebin_dirs_term = _quote(to_erlang_string_list(apps_ebin_dirs)),

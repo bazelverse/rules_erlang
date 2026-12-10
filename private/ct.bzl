@@ -10,6 +10,7 @@ load(
 load(
     ":util.bzl",
     "erl_libs_contents",
+    "llvm_profile_file_build_id",
     "to_erlang_string_list",
 )
 load(
@@ -184,7 +185,7 @@ fi
 
 mkdir -p "{log_dir}"
 
-set -x
+{llvm_profile_file}set -x
 "{erlang_home}"/bin/ct_run \\
     -no_auto_compile \\
     -noinput \\
@@ -201,6 +202,7 @@ if [ -n "${{COVERAGE}}" ]; then
         > ${{TEST_UNDECLARED_OUTPUTS_DIR}}/coverdata_to_lcov.log
 fi
 """.format(
+            llvm_profile_file = llvm_profile_file_build_id(ctx),
             maybe_install_erlang = maybe_install_erlang(ctx, short_path = True),
             app_name = app_name,
             apps_ebin_dirs_term = to_erlang_string_list(apps_ebin_dirs),

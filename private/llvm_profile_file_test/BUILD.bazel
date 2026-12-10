@@ -1,0 +1,26 @@
+load("//private:ct.bzl", "ct_test")
+load("//private:eunit.bzl", "eunit_test")
+load(":llvm_profile_file_test.bzl", "llvm_profile_file_test_suite")
+
+# The tests only inspect the generated test scripts; nothing here runs.
+
+ct_test(
+    name = "ct",
+    compiled_suites = ["fake_SUITE.beam"],
+    coverdata_to_lcov = "//tools/coverdata_to_lcov",
+    is_windows = False,
+    shard_suite = "//tools/shard_suite",
+    suite_name = "fake_SUITE",
+    tags = ["manual"],
+)
+
+eunit_test(
+    name = "eunit",
+    compiled_suites = ["fake_SUITE.beam"],
+    coverdata_to_lcov = "//tools/coverdata_to_lcov",
+    eunit_mods = ["fake_SUITE"],
+    is_windows = False,
+    tags = ["manual"],
+)
+
+llvm_profile_file_test_suite(name = "llvm_profile_file_test")

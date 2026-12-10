@@ -9,6 +9,23 @@ load(
 
 _DEFAULT_ERL_LIBS_DIR = "deps"
 
+# Bash lines for the ct and eunit test scripts. Under coverage every NIF
+# in the VM writes its own LLVM profile, but two NIFs with the same layout
+# share a %m signature and clobber each other, so %b (the build id, ELF
+# only) is added before %m. Outside coverage a LLVM_PROFILE_FILE set by
+# the user is left alone.
+_LLVM_PROFILE_FILE_BUILD_ID = """\
+if [ -n "${LLVM_PROFILE_FILE:-}" ] && [ "$(uname -s)" = Linux ]; then
+    export LLVM_PROFILE_FILE="${LLVM_PROFILE_FILE//\\%m/%b-%m}"
+fi
+"""
+
+def llvm_profile_file_build_id(ctx):
+    """Bash that adds the build id to LLVM_PROFILE_FILE when coverage is on."""
+    if ctx.configuration.coverage_enabled:
+        return _LLVM_PROFILE_FILE_BUILD_ID
+    return ""
+
 def _app_name_from_ez(ez_file):
     base = ez_file.basename.removesuffix(".ez")
     (name, _, _version) = base.partition("-")
