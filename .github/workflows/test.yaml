@@ -114,6 +114,26 @@ jobs:
       shell: cmd
       run: |
         bazelisk test //...
+    - name: COVERAGE
+      working-directory: test
+      shell: bash
+      env:
+        # Keep the //target labels from being turned into Windows paths.
+        MSYS2_ARG_CONV_EXCL: "*"
+      run: |
+        # coverdata_to_lcov finds sources under <dir>/<app>/src; the
+        # shard_suite app is built from tools/shard_suite in rules_erlang.
+        bazelisk coverage \
+          --test_env=COVERDATA_TO_LCOV_APPS_DIRS=external/rules_erlang+/tools \
+          //shard_suite:eunit //shard_suite:shard_suite_SUITE
+        for t in eunit shard_suite_SUITE; do
+          dat="bazel-testlogs/shard_suite/$t/coverage.dat"
+          if ! grep -q '^SF:.*shard_suite\.erl$' "$dat" || ! grep -q '^DA:[0-9]*,[1-9]' "$dat"; then
+            echo "$dat has no line hits for shard_suite.erl"
+            cat "bazel-testlogs/shard_suite/$t/test.log"
+            exit 1
+          fi
+        done
     - name: RESOVLE TEST LOGS PATH
       if: always()
       working-directory: test

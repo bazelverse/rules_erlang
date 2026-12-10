@@ -1,0 +1,38 @@
+load("//private:ct.bzl", "ct_test")
+load("//private:eunit.bzl", "eunit_test")
+load(":coverage_script_test.bzl", "coverage_script_test_suite")
+
+# The tests only inspect the generated test scripts; nothing here runs.
+
+[
+    ct_test(
+        name = "ct_" + ("windows" if is_windows else "posix"),
+        compiled_suites = ["fake_SUITE.beam"],
+        coverdata_to_lcov = "//tools/coverdata_to_lcov",
+        is_windows = is_windows,
+        shard_suite = "//tools/shard_suite",
+        suite_name = "fake_SUITE",
+        tags = ["manual"],
+    )
+    for is_windows in [
+        True,
+        False,
+    ]
+]
+
+[
+    eunit_test(
+        name = "eunit_" + ("windows" if is_windows else "posix"),
+        compiled_suites = ["fake_SUITE.beam"],
+        coverdata_to_lcov = "//tools/coverdata_to_lcov",
+        eunit_mods = ["fake_SUITE"],
+        is_windows = is_windows,
+        tags = ["manual"],
+    )
+    for is_windows in [
+        True,
+        False,
+    ]
+]
+
+coverage_script_test_suite(name = "coverage_script_test")
