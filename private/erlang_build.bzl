@@ -29,6 +29,28 @@ installation""",
         "version_file": """A file containing the version of this
 erlang, used to correctly invalidate the cache when an
 external erlang is used""",
+        "tree": """Optional. A depset of every file of a relocatable
+erlang installation whose root directory holds version_file. When set,
+rules put these files in their inputs and runfiles and find the
+installation next to version_file at run time, so erlang_home,
+release_dir_tar and install_path are not used by the rules.
+
+The tree must be relocatable, which a plain OTP installation is not:
+`make install` and the binary release `Install` script write an absolute
+ROOTDIR into bin/erl and the other start scripts. Every program under
+bin/ that the rules run (erl, erlc, escript, ct_run, dialyzer) must find
+ROOTDIR from its own location at run time, also when it is reached
+through a symlink, because the tree is used from the sandbox, the exec
+root and the runfiles directory. Nothing in this repository produces
+such a tree; it is for toolchains that do.
+
+Only the POSIX shell scripts support a tree. A Windows test, shell, xref
+or dialyze target with such a toolchain fails at analysis. The
+ERLANG_HOME make variable is the exec root relative directory of
+version_file, so it is only valid in actions that have the tree as
+inputs, not in a test environment.
+
+Providers that do not set this field keep the current behaviour.""",
     },
 )
 

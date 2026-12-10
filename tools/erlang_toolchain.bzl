@@ -3,11 +3,30 @@ load(
     "OtpInfo",
 )
 
+# The erlang home that rules use when OtpInfo.tree is set. The shell
+# snippet from maybe_install_erlang assigns this variable.
+TREE_ERLANG_HOME = "${RULES_ERLANG_HOME}"
+
+def _tree(info):
+    return getattr(info, "tree", None)
+
+def template_erlang_home(otpinfo):
+    """The erlang home for make variables, which are not run through a shell.
+
+    With a tree this is the exec root relative directory of version_file,
+    so it is only valid in actions that have the tree as inputs (a genrule
+    with the tree in srcs or tools). It is not valid in a test environment,
+    where the tree is under the runfiles directory.
+    """
+    if _tree(otpinfo) != None:
+        return otpinfo.version_file.dirname
+    return otpinfo.erlang_home
+
 def _impl(ctx):
     otpinfo = ctx.attr.otp[OtpInfo]
     vars = {
         "OTP_VERSION": otpinfo.version,
-        "ERLANG_HOME": otpinfo.erlang_home,
+        "ERLANG_HOME": template_erlang_home(otpinfo),
     }
     if otpinfo.release_dir_tar != None:
         vars["ERLANG_RELEASE_TAR_PATH"] = otpinfo.release_dir_tar.path
@@ -40,6 +59,16 @@ def _build_info(ctx):
 
 def erlang_dirs(ctx):
     info = _build_info(ctx)
+    tree = _tree(info)
+    if tree != None:
+        # The Windows scripts use erlang_home as a path, not as the shell
+        # variable that maybe_install_erlang assigns.
+        if getattr(ctx.attr, "is_windows", False):
+            fail("{}: the erlang toolchain sets OtpInfo.tree, which only the POSIX scripts support".format(ctx.label))
+        runfiles = ctx.runfiles(
+            transitive_files = depset([info.version_file], transitive = [tree]),
+        )
+        return (TREE_ERLANG_HOME, None, runfiles)
     if info.release_dir_tar != None:
         runfiles = ctx.runfiles([
             info.release_dir_tar,
@@ -53,6 +82,9 @@ def erlang_dirs(ctx):
 
 def maybe_install_erlang(ctx, short_path = False):
     info = _build_info(ctx)
+    if _tree(info) != None:
+        version_file = info.version_file.short_path if short_path else info.version_file.path
+        return 'RULES_ERLANG_HOME="$(cd "$(dirname "{}")" && pwd)"'.format(version_file)
     release_dir_tar = info.release_dir_tar
     if release_dir_tar == None:
         return ""

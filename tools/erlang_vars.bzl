@@ -1,3 +1,5 @@
+load(":erlang_toolchain.bzl", "template_erlang_home")
+
 ERLANG_VARS_ENV_MAP = {
     "OTP_VERSION": "$(OTP_VERSION)",
     "OTP_VERSION_FILE_PATH": "$(OTP_VERSION_FILE_PATH)",
@@ -17,7 +19,7 @@ def _impl(ctx):
         "OTP_VERSION": otpinfo.version,
         "OTP_VERSION_FILE_PATH": otpinfo.version_file.path,
         "OTP_VERSION_FILE_SHORT_PATH": otpinfo.version_file.short_path,
-        "ERLANG_HOME": otpinfo.erlang_home,
+        "ERLANG_HOME": template_erlang_home(otpinfo),
     }
     if otpinfo.release_dir_tar != None:
         vars["OTP_INSTALL_PATH"] = otpinfo.install_path
@@ -30,6 +32,11 @@ def _impl(ctx):
 
 erlang_vars = rule(
     implementation = _impl,
+    doc = """Make variables for the resolved erlang toolchain.
+
+When the toolchain's OtpInfo sets tree, ERLANG_HOME is the exec root
+relative directory of the tree. It is then only valid in actions that
+have the tree as inputs, not as a test environment value.""",
     provides = [
         platform_common.TemplateVariableInfo,
     ],
